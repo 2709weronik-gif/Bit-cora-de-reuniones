@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bitácora de Reuniones</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --ink:#12161B;
+  --panel:#1B2128;
+  --panel-light:#222A32;
+  --panel-lighter:#2B3540;
+  --brass:#C9A05B;
+  --brass-dim:#8C7245;
+  --teal:#5FA79A;
+  --rose:#C07A63;
+  --cancel:#7A7570;
+  --alert:#E7B860;
+  --paper:#EDE7DA;
+  --muted:#8B95A1;
+  --line:#333E49;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--ink);color:var(--paper);font-family:'IBM Plex Sans',sans-serif;min-height:100vh;}
+::selection{background:var(--brass);color:var(--ink);}
+
+.app{display:flex;min-height:100vh;}
+
+/* Sidebar */
+.sidebar{
+  width:340px;flex-shrink:0;background:var(--panel);
+  border-right:1px solid var(--line);
+  display:flex;flex-direction:column;
+  max-height:100vh;position:sticky;top:0;
+}
+.brand{
+  padding:22px 20px 16px;border-bottom:1px dashed var(--line);
+}
+.brand-eyebrow{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.18em;
+  color:var(--brass);text-transform:uppercase;
+}
+.brand h1{
+  font-family:'Fraunces',serif;font-weight:600;font-size:26px;margin:4px 0 2px;
+  letter-spacing:.01em;
+}
+.brand p{margin:0;font-size:12px;color:var(--muted);}
+
+.sync-row{
+  display:flex;align-items:center;gap:7px;padding:10px 20px;
+  font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--muted);
+  border-bottom:1px solid var(--line);
+}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--teal);flex-shrink:0;animation:pulse 2.2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+.search-wrap{padding:14px 20px 10px;}
+.search-wrap input{
+  width:100%;background:var(--panel-light);border:1px solid var(--line);
+  color:var(--paper);padding:9px 12px;border-radius:3px;font-family:'IBM Plex Sans';font-size:13px;
+}
+.search-wrap input:focus{outline:1px solid var(--brass);border-color:var(--brass);}
+
+.new-btn{
+  margin:0 20px 14px;padding:10px;background:var(--brass);color:var(--ink);
+  border:none;border-radius:3px;font-family:'IBM Plex Sans';font-weight:600;font-size:13px;
+  cursor:pointer;letter-spacing:.02em;
+}
+.new-btn:hover{background:#dbb06e;}
+.new-btn:focus-visible{outline:2px solid var(--paper);outline-offset:2px;}
+.editor-row{padding:10px 20px;border-bottom:1px solid var(--line);}
+.editor-toggle{
+  display:flex;align-items:center;justify-content:center;gap:6px;width:100%;
+  background:var(--panel-light);border:1px solid var(--line);color:var(--muted);
+  padding:8px 10px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;
+  cursor:pointer;letter-spacing:.02em;
+}
+.editor-toggle.is-editor{border-color:var(--teal);color:var(--teal);background:rgba(95,167,154,.08);}
+.editor-toggle:hover{border-color:var(--brass-dim);}
+input:disabled,textarea:disabled{opacity:.6;cursor:not-allowed;}
+.status-pill.locked{cursor:not-allowed;opacity:.55;}
+.person-row.view-only,.agree-row.view-only{grid-template-columns:1fr 1fr;}
+.agree-row.view-only{grid-template-columns:1fr;}
+.editor-pass-form{display:flex;gap:6px;}
+.editor-pass-form input{flex:1;padding:7px 9px;font-size:12.5px;}
+.editor-pass-form .icon-btn{width:32px;height:32px;font-size:13px;}
+
+.list{overflow-y:auto;flex:1;padding:0 12px 20px;}
+.empty-list{padding:30px 16px;color:var(--muted);font-size:13px;text-align:center;}
+
+.card{
+  position:relative;background:var(--panel-light);border:1px solid var(--line);
+  border-radius:2px;padding:12px 14px 12px 16px;margin-bottom:8px;cursor:pointer;
+  transition:border-color .15s, background .15s;
+}
+.card::before{
+  content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;background:var(--line);
+  border-radius:2px;
+}
+.card.st-pendiente::before{background:var(--rose);}
+.card.st-confirmada::before{background:var(--brass);}
+.card.st-realizada::before{background:var(--teal);}
+.card.st-cancelada::before{background:var(--cancel);}
+.card.st-cancelada .card-tema{text-decoration:line-through;color:var(--muted);}
+.card:hover{border-color:var(--brass-dim);background:var(--panel-lighter);}
+.card.active{border-color:var(--brass);background:var(--panel-lighter);}
+.card.card-alert{border-color:var(--alert);box-shadow:0 0 0 1px var(--alert);}
+.card-date{
+  font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--brass);letter-spacing:.05em;
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px;
+}
+.card-tema{font-family:'Fraunces',serif;font-size:15.5px;margin:3px 0 4px;font-weight:600;line-height:1.25;}
+.card-meta{font-size:11.5px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;}
+
+.alert-badge{
+  display:inline-block;padding:1px 6px;border-radius:10px;
+  background:rgba(231,184,96,.16);color:var(--alert);font-size:10px;
+  font-family:'IBM Plex Mono',monospace;letter-spacing:.03em;
+  animation:alertPulse 1.6s infinite;white-space:nowrap;
+}
+@keyframes alertPulse{0%,100%{opacity:1;}50%{opacity:.45;}}
+.alert-note{
+  font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--alert);
+  margin-top:8px;text-align:right;animation:alertPulse 1.6s infinite;
+}
+
+/* Main */
+.main{flex:1;min-width:0;padding:34px 42px 60px;overflow-y:auto;}
+.main-inner{max-width:720px;margin:0 auto;}
+.main-inner.wide{max-width:920px;}
+
+.placeholder{
+  height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;color:var(--muted);
+}
+.placeholder .stamp-mark{
+  font-family:'Fraunces',serif;font-style:italic;font-size:22px;color:var(--brass-dim);
+  border:1px dashed var(--brass-dim);padding:14px 26px;border-radius:2px;transform:rotate(-2deg);
+}
+
+.view-tabs{display:flex;margin-bottom:24px;border-bottom:1px solid var(--line);}
+.view-tab{
+  background:none;border:none;color:var(--muted);padding:8px 4px;margin-right:20px;
+  font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;
+  cursor:pointer;border-bottom:2px solid transparent;
+}
+.view-tab.active{color:var(--brass);border-bottom-color:var(--brass);}
+.view-tab:hover{color:var(--paper);}
+
+.detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:22px;}
+.stamp{
+  font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  padding:6px 12px;border:2px dashed;border-radius:3px;transform:rotate(-3deg);white-space:nowrap;
+}
+.stamp.pendiente{color:var(--rose);border-color:var(--rose);}
+.stamp.confirmada{color:var(--brass);border-color:var(--brass);}
+.stamp.realizada{color:var(--teal);border-color:var(--teal);}
+.stamp.cancelada{color:var(--cancel);border-color:var(--cancel);}
+
+.field-label{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--brass);margin:20px 0 6px;
+}
+.field-label:first-child{margin-top:0;}
+input,textarea,select{
+  width:100%;background:var(--panel-light);border:1px solid var(--line);color:var(--paper);
+  padding:10px 12px;border-radius:3px;font-family:'IBM Plex Sans';font-size:14.5px;
+}
+input:focus,textarea:focus,select:focus{outline:1px solid var(--brass);border-color:var(--brass);}
+textarea{resize:vertical;min-height:70px;font-family:'IBM Plex Sans';}
+.tema-input{font-family:'Fraunces',serif;font-size:22px;font-weight:600;padding:6px 2px;background:transparent;border:none;border-bottom:1px solid var(--line);border-radius:0;}
+.tema-input:focus{border-color:var(--brass);outline:none;}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+
+.section-title{
+  font-family:'Fraunces',serif;font-size:16px;font-weight:600;margin:30px 0 10px;
+  padding-bottom:6px;border-bottom:1px dashed var(--line);display:flex;justify-content:space-between;align-items:center;
+}
+.section-title small{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);font-weight:400;letter-spacing:.05em;
+}
+
+.person-row, .agree-row{
+  display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center;
+}
+.agree-row{grid-template-columns:1fr auto;}
+.agree-row textarea{min-height:44px;}
+.icon-btn{
+  background:none;border:1px solid var(--line);color:var(--muted);width:36px;height:36px;
+  border-radius:3px;cursor:pointer;font-size:16px;line-height:1;flex-shrink:0;
+}
+.icon-btn:hover{border-color:var(--rose);color:var(--rose);}
+.add-link{
+  background:none;border:1px dashed var(--line);color:var(--brass);padding:8px 12px;
+  border-radius:3px;cursor:pointer;font-size:12.5px;font-family:'IBM Plex Mono',monospace;width:100%;
+  margin-top:2px;
+}
+.add-link:hover{border-color:var(--brass);background:rgba(201,160,91,.06);}
+
+.footer-row{
+  display:flex;justify-content:space-between;align-items:center;margin-top:36px;
+  padding-top:16px;border-top:1px dashed var(--line);
+}
+.delete-btn{
+  background:none;border:none;color:var(--muted);font-size:12px;cursor:pointer;
+  font-family:'IBM Plex Mono',monospace;text-decoration:underline;
+}
+.delete-btn:hover{color:var(--rose);}
+.saved-tag{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--muted);}
+
+.status-row{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;}
+.status-pill{
+  flex:1;min-width:70px;text-align:center;padding:8px 4px;border-radius:3px;border:1px solid var(--line);
+  cursor:pointer;font-size:12px;font-family:'IBM Plex Mono',monospace;letter-spacing:.03em;
+  text-transform:uppercase;color:var(--muted);background:var(--panel-light);
+}
+.status-pill.sel-pendiente{border-color:var(--rose);color:var(--rose);background:rgba(192,122,99,.1);}
+.status-pill.sel-confirmada{border-color:var(--brass);color:var(--brass);background:rgba(201,160,91,.1);}
+.status-pill.sel-realizada{border-color:var(--teal);color:var(--teal);background:rgba(95,167,154,.1);}
+.status-pill.sel-cancelada{border-color:var(--cancel);color:var(--cancel);background:rgba(122,117,112,.16);}
+
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:var(--brass);color:var(--ink);padding:9px 18px;border-radius:20px;
+  font-size:12.5px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;
+  z-index:50;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+
+/* Calendar */
+.cal-header{display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:18px;}
+.cal-month-label{font-family:'Fraunces',serif;font-size:20px;font-weight:600;min-width:170px;text-align:center;}
+.cal-legend{display:flex;gap:14px;justify-content:center;margin-bottom:18px;flex-wrap:wrap;}
+.cal-legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+.cal-legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.cal-grid{border:1px solid var(--line);border-radius:3px;overflow:hidden;}
+.cal-row{display:grid;grid-template-columns:repeat(5,1fr);}
+.cal-headrow{background:var(--panel-light);border-bottom:1px solid var(--line);}
+.cal-col-label{
+  padding:8px 6px;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--brass);text-align:center;
+}
+.cal-cell{
+  min-height:98px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+  padding:6px;cursor:pointer;transition:background .15s;
+}
+.cal-cell:hover{background:var(--panel-light);}
+.cal-row .cal-cell:last-child{border-right:none;}
+.cal-empty{background:var(--panel);cursor:default;}
+.cal-empty:hover{background:var(--panel);}
+.cal-today{background:rgba(201,160,91,.07);}
+.cal-daynum{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:4px;}
+.cal-today .cal-daynum{color:var(--brass);font-weight:600;}
+.cal-events{display:flex;flex-direction:column;gap:3px;}
+.cal-event{
+  position:relative;padding:3px 5px 3px 9px;border-radius:2px;background:var(--panel-light);
+  font-size:10.5px;line-height:1.3;cursor:pointer;overflow:hidden;
+}
+.cal-event::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--line);}
+.cal-event.st-pendiente::before{background:var(--rose);}
+.cal-event.st-confirmada::before{background:var(--brass);}
+.cal-event.st-realizada::before{background:var(--teal);}
+.cal-event.st-cancelada::before{background:var(--cancel);}
+.cal-event.st-cancelada{opacity:.55;text-decoration:line-through;}
+.cal-event.cal-event-alert{box-shadow:0 0 0 1px var(--alert);}
+.cal-event-time{font-family:'IBM Plex Mono',monospace;color:var(--muted);margin-right:4px;}
+.cal-event-tema{color:var(--paper);}
+
+/* Mobile */
+.menu-toggle{display:none;}
+@media(max-width:820px){
+  .app{flex-direction:column;}
+  .sidebar{
+    width:100%;max-height:none;position:relative;
+    max-height:52px;overflow:hidden;transition:max-height .25s;
+  }
+  .sidebar.open{max-height:80vh;}
+  .menu-toggle{
+    display:block;position:absolute;right:16px;top:20px;background:none;border:1px solid var(--line);
+    color:var(--brass);border-radius:3px;padding:6px 10px;font-family:'IBM Plex Mono';font-size:11px;
+  }
+  .main{padding:24px 18px 50px;}
+  .grid2{grid-template-columns:1fr;}
+  .cal-cell{min-height:74px;padding:4px;}
+  .cal-event{font-size:9.5px;padding:2px 4px 2px 7px;}
+  .cal-col-label{font-size:8.5px;padding:6px 2px;}
+  .cal-month-label{font-size:17px;min-width:120px;}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="sidebar" id="sidebar">
+    <button class="menu-toggle" id="menuToggle">Reuniones ▾</button>
+    <div class="brand">
+      <div class="brand-eyebrow">Bitácora de equipo</div>
+      <h1>Reuniones</h1>
+      <p>Compartida en tiempo real con tu equipo</p>
+    </div>
+    <div class="sync-row"><span class="dot"></span><span id="syncLabel">sincronizado</span></div>
+    <div class="editor-row" id="editorRow"><button class="editor-toggle" id="editorToggle">🔒 Solo lectura</button></div>
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="Buscar por tema, lugar o persona…">
+    </div>
+    <button class="new-btn" id="newBtn">+ Nueva reunión</button>
+    <div class="list" id="list"></div>
+  </div>
+
+  <div class="main">
+    <div class="main-inner" id="mainInner"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbx-pqeY8AFj1b2YQWlTQjOdIHLT9TyVbFBQUxFuBZPw6R6WOiJTBZvxn3AxzXFID24/exec';
+const ESTADOS = ['pendiente','confirmada','realizada','cancelada'];
+const PDF_MEETINGS = [
+  {fecha:'2026-07-06',hora:'13:00',tema:'Club de lectura'},
+  {fecha:'2026-07-07',hora:'12:00',tema:'Sistema de aplicación de exámenes'},
+  {fecha:'2026-07-07',hora:'16:00',tema:'Registro en línea (inscripción)'},
+  {fecha:'2026-07-08',hora:'16:00',tema:'Revisión del Expediente electrónico (registro en línea)'},
+  {fecha:'2026-07-09',hora:'12:00',tema:'Resultados PILARES'},
+  {fecha:'2026-07-09',hora:'16:00',tema:'Estudiantes Activos e Inactivos'},
+  {fecha:'2026-07-13',hora:'12:00',tema:'Promoción y difusión'},
+  {fecha:'2026-07-13',hora:'16:00',tema:'Costos 2026'},
+  {fecha:'2026-07-14',hora:'12:00',tema:'Acuerdo 450 y Centros de Asesoría Social'},
+  {fecha:'2026-07-14',hora:'14:00',tema:'Personal de Aplicación'},
+  {fecha:'2026-07-15',hora:'12:30',tema:'Tablero de Certificación'},
+  {fecha:'2026-07-15',hora:'16:00',tema:'Estudiantes que concluyen y no certifican; Inscripción y certificación CAED'},
+  {fecha:'2026-07-15',hora:'17:00',tema:'Sistema de aplicación de exámenes'},
+  {fecha:'2026-07-16',hora:'13:00',tema:'Club de lectura'},
+  {fecha:'2026-07-16',hora:'16:00',tema:'Seguimiento a metas del programa de trabajo 2026 (Aula de Aplicación); Estudiantes Activos e Inactivos'},
+  {fecha:'2026-07-22',hora:'16:00',tema:'Estudiantes Activos e Inactivos (área académica)'},
+  {fecha:'2026-07-27',hora:'12:00',tema:'Procedimientos actualizados: 1. Inscripción, 2. Solicitud de exámenes, 3. Atención a servicios complementarios, 4. Atención a la demanda'},
+  {fecha:'2026-07-27',hora:'16:00',tema:'Expedición y entrega de credenciales electrónicas'},
+  {fecha:'2026-07-29',hora:'',tema:'Sistema de aplicación de exámenes — Banco de reactivos'},
+  {fecha:'2026-07-30',hora:'12:00',tema:'Migración CPAR'},
+  {fecha:'2026-07-30',hora:'14:00',tema:'Sistema de aplicación de exámenes'},
+  {fecha:'2026-07-30',hora:'16:30',tema:'Estudiantes sin matrícula'},
+  {fecha:'2026-07-31',hora:'10:00',tema:'Agenda digital'},
+  {fecha:'2026-07-31',hora:'12:00',tema:'Estadística Nacional'},
+  {fecha:'2026-07-31',hora:'16:00',tema:'Normas'},
+  {fecha:'2026-08-03',hora:'13:00',tema:'Sistema de validaciones'},
+  {fecha:'2026-08-04',hora:'16:00',tema:'Registro en línea (monitoreo)'},
+  {fecha:'2026-08-05',hora:'10:00',tema:'Reunión con la CROC'},
+  {fecha:'2026-08-14',hora:'',tema:'Uso de firma electrónica'},
+  {fecha:'2026-08-19',hora:'12:00',tema:'Inventario Banco de Reactivos'},
+  {fecha:'2026-08-24',hora:'12:00',tema:'Exámenes adaptados a nivel nacional'},
+  {fecha:'2026-08-24',hora:'15:00',tema:'Personal de Aplicación'},
+  {fecha:'2026-08-31',hora:'16:00',tema:'Estudiantes que concluyen y no certifican; Inscripción y certificación CAED'}
+];
+
+const EDITOR_KEY = 'editor-unlocked';
+const EDITOR_PASSWORD = 'S2O6';
+let isEditor = false;
+
+async function initEditorMode(){
+  try{
+    isEditor = localStorage.getItem(EDITOR_KEY) === 'yes';
+  }catch(e){
+    isEditor = false;
+  }
+  updateEditorUI();
+}
+
+async function onEditorToggleClick(){
+  if(isEditor){
+    isEditor = false;
+    try{ localStorage.setItem(EDITOR_KEY, 'no'); }catch(e){}
+    restoreEditorRow();
+    updateEditorUI();
+    renderList();
+    renderMainContent();
+    showToast('Modo solo lectura activado');
+  }else{
+    showPasswordForm();
+  }
+}
+
+function showPasswordForm(){
+  const row = document.getElementById('editorRow');
+  row.innerHTML = `
+    <div class="editor-pass-form">
+      <input type="password" id="editorPassInput" placeholder="Contraseña" autocomplete="off">
+      <button class="icon-btn" id="editorPassGo" title="Entrar">→</button>
+      <button class="icon-btn" id="editorPassCancel" title="Cancelar">✕</button>
+    </div>
+  `;
+  const input = document.getElementById('editorPassInput');
+  input.focus();
+  const submit = async ()=>{
+    if(input.value === EDITOR_PASSWORD){
+      isEditor = true;
+      try{ localStorage.setItem(EDITOR_KEY, 'yes'); }catch(e){}
+      restoreEditorRow();
+      updateEditorUI();
+      renderList();
+      renderMainContent();
+      showToast('Modo edición activado');
+    }else{
+      showToast('Contraseña incorrecta');
+      input.value = '';
+      input.focus();
+    }
+  };
+  document.getElementById('editorPassGo').addEventListener('click', submit);
+  document.getElementById('editorPassCancel').addEventListener('click', restoreEditorRow);
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter') submit(); });
+}
+
+function restoreEditorRow(){
+  const row = document.getElementById('editorRow');
+  row.innerHTML = `<button class="editor-toggle ${isEditor?'is-editor':''}" id="editorToggle">${isEditor ? '🔓 Modo edición' : '🔒 Solo lectura'}</button>`;
+  document.getElementById('editorToggle').addEventListener('click', onEditorToggleClick);
+}
+
+function updateEditorUI(){
+  const nb = document.getElementById('newBtn');
+  if(nb) nb.style.display = isEditor ? '' : 'none';
+}
+
+function importPdfMeetings(){
+  const before = meetings.length;
+  PDF_MEETINGS.forEach((pm, idx)=>{
+    const id = 'pdf_' + idx;
+    if(meetings.some(m=>m.id===id)) return;
+    meetings.push({
+      id, fecha: pm.fecha, hora: pm.hora, lugar:'', tema: pm.tema, objetivo:'',
+      estado:'pendiente', participantes:[{id:fid(), nombre:'', area:''}], acuerdos:[]
+    });
+  });
+  const added = meetings.length - before;
+  saveMeetings();
+  renderList();
+  renderMainContent();
+  showToast(added>0 ? added + ' reuniones importadas' : 'El calendario ya estaba importado');
+}
+let meetings = [];
+let activeId = null;
+let searchTerm = '';
+let pollTimer = null;
+let mainView = 'detalle';
+let calMonth = null;
+
+function uid(){ return 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function fid(){ return 'f_' + Math.random().toString(36).slice(2,9); }
+function capitalize(s){ return s ? s.charAt(0).toUpperCase()+s.slice(1) : s; }
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+function hoursUntil(m){
+  if(!m.fecha) return null;
+  const dt = new Date(m.fecha + 'T' + (m.hora || '00:00'));
+  if(isNaN(dt.getTime())) return null;
+  return (dt - new Date()) / 3600000;
+}
+
+function alertLevel(m){
+  const estado = m.estado || 'pendiente';
+  if(estado === 'cancelada' || estado === 'realizada') return null;
+  const h = hoursUntil(m);
+  if(h === null) return null;
+  if(h >= 0 && h <= 24) return 'soon';
+  return null;
+}
+
+async function loadMeetings(silent){
+  try{
+    const res = await fetch(API_URL, { method: 'GET' });
+    const data = await res.json();
+    meetings = Array.isArray(data) ? data : [];
+  }catch(e){
+    if(!silent) showToast('No se pudo conectar con la hoja de cálculo.');
+  }
+  renderList();
+  if(mainView === 'calendario'){
+    renderMainContent();
+  } else if(activeId){
+    const still = meetings.find(m=>m.id===activeId);
+    const typing = document.activeElement && ['INPUT','TEXTAREA'].includes(document.activeElement.tagName) && document.activeElement.closest('.main');
+    if(still && !typing){
+      renderMainContent();
+    } else if(!still){
+      activeId = null;
+      renderMainContent();
+    }
+  }
+  document.getElementById('syncLabel').textContent = 'sincronizado · ' + new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+}
+
+async function apiUpsert(meeting){
+  try{
+    await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'upsert', meeting }) });
+    document.getElementById('syncLabel').textContent = 'guardado · ' + new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  }catch(e){
+    showToast('No se pudo guardar. Reintenta.');
+  }
+}
+
+async function apiDelete(id){
+  try{
+    await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'delete', id }) });
+  }catch(e){
+    showToast('No se pudo eliminar. Reintenta.');
+  }
+}
+
+function renderList(){
+  const list = document.getElementById('list');
+  let items = meetings.slice().sort((a,b)=>{
+    return (a.fecha+a.hora).localeCompare(b.fecha+b.hora);
+  });
+  if(searchTerm){
+    const s = searchTerm.toLowerCase();
+    items = items.filter(m =>
+      (m.tema||'').toLowerCase().includes(s) ||
+      (m.lugar||'').toLowerCase().includes(s) ||
+      (m.participantes||[]).some(p => (p.nombre||'').toLowerCase().includes(s) || (p.area||'').toLowerCase().includes(s))
+    );
+  }
+  if(items.length === 0){
+    list.innerHTML = '<div class="empty-list">No hay reuniones que coincidan. Crea una nueva o ajusta la búsqueda.</div>';
+    return;
+  }
+  list.innerHTML = items.map(m => {
+    const fechaFmt = formatFecha(m.fecha);
+    const estado = m.estado || 'pendiente';
+    const alert = alertLevel(m);
+    return `<div class="card st-${estado} ${m.id===activeId?'active':''} ${alert==='soon'?'card-alert':''}" data-id="${m.id}">
+      <div class="card-date">${fechaFmt} · ${m.hora||'—'} ${alert==='soon'?'<span class="alert-badge">⏰ próxima</span>':''}</div>
+      <div class="card-tema">${escapeHtml(m.tema || 'Sin tema')}</div>
+      <div class="card-meta"><span>📍 ${escapeHtml(m.lugar||'sin lugar')}</span><span>👥 ${(m.participantes||[]).length}</span></div>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('.card').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      activeId = el.dataset.id;
+      mainView = 'detalle';
+      updateTabsActive();
+      renderMainContent();
+      renderList();
+      document.getElementById('sidebar').classList.remove('open');
+    });
+  });
+}
+
+function formatFecha(f){
+  if(!f) return 'sin fecha';
+  const [y,m,d] = f.split('-');
+  const meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  if(!y||!m||!d) return f;
+  return `${d} ${meses[parseInt(m,10)-1]} ${y}`;
+}
+
+function escapeHtml(s){
+  return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function placeholderHtml(){
+  return `<div class="placeholder"><div class="stamp-mark">Selecciona o crea una reunión</div></div>`;
+}
+
+function setupMainShell(){
+  document.getElementById('mainInner').innerHTML = `
+    <div class="view-tabs" id="viewTabs">
+      <button class="view-tab" data-view="detalle">Detalle</button>
+      <button class="view-tab" data-view="calendario">Calendario</button>
+    </div>
+    <div id="mainContent"></div>
+  `;
+  document.querySelectorAll('.view-tab').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      mainView = btn.dataset.view;
+      updateTabsActive();
+      document.getElementById('mainInner').classList.toggle('wide', mainView==='calendario');
+      renderMainContent();
+    });
+  });
+  updateTabsActive();
+}
+
+function updateTabsActive(){
+  document.querySelectorAll('.view-tab').forEach(b=>{
+    b.classList.toggle('active', b.dataset.view===mainView);
+  });
+  document.getElementById('mainInner').classList.toggle('wide', mainView==='calendario');
+}
+
+function renderMainContent(){
+  const wrap = document.getElementById('mainContent');
+  if(!wrap) return;
+  if(mainView === 'calendario'){
+    wrap.innerHTML = buildCalendarHtml();
+    wireCalendarEvents();
+  }else{
+    const m = meetings.find(x=>x.id===activeId);
+    if(m){
+      renderDetail(m);
+    }else{
+      wrap.innerHTML = placeholderHtml();
+    }
+  }
+}
+
+function newMeeting(dateStr){
+  if(!isEditor) return;
+  const m = {
+    id: uid(),
+    fecha: dateStr || new Date().toISOString().slice(0,10),
+    hora: '10:00',
+    lugar: '',
+    tema: '',
+    objetivo: '',
+    estado: 'pendiente',
+    participantes: [{id:fid(), nombre:'', area:''}],
+    acuerdos: []
+  };
+  meetings.push(m);
+  activeId = m.id;
+  mainView = 'detalle';
+  updateTabsActive();
+  apiUpsert(m);
+  renderList();
+  renderMainContent();
+}
+
+function collectSuggestions(){
+  const nombres = new Set();
+  const areas = new Set();
+  meetings.forEach(m=>{
+    (m.participantes||[]).forEach(p=>{
+      if(p.nombre && p.nombre.trim()) nombres.add(p.nombre.trim());
+      if(p.area && p.area.trim()) areas.add(p.area.trim());
+    });
+  });
+  return {
+    nombres: Array.from(nombres).sort((a,b)=>a.localeCompare(b,'es')),
+    areas: Array.from(areas).sort((a,b)=>a.localeCompare(b,'es'))
+  };
+}
+
+function renderDetail(m){
+  const estado = m.estado || 'pendiente';
+  const alert = alertLevel(m);
+  const alertNote = alert === 'soon' ? `<div class="alert-note">⏰ Próxima · en ${Math.max(0, Math.round(hoursUntil(m)))} h</div>` : '';
+  const sugerencias = collectSuggestions();
+  const dis = isEditor ? '' : 'disabled';
+  const rowClass = isEditor ? '' : 'view-only';
+  const html = `
+    <div class="detail-head">
+      <input class="tema-input" id="f-tema" placeholder="Tema de la reunión" value="${escapeHtml(m.tema)}" ${dis}>
+      <div>
+        <div class="stamp ${estado}" id="stampLabel">${estado}</div>
+        ${alertNote}
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <div class="field-label">Fecha</div>
+        <input type="date" id="f-fecha" value="${m.fecha||''}" ${dis}>
+      </div>
+      <div>
+        <div class="field-label">Hora</div>
+        <input type="time" id="f-hora" value="${m.hora||''}" ${dis}>
+      </div>
+    </div>
+
+    <div class="field-label">Lugar</div>
+    <input type="text" id="f-lugar" placeholder="Sala, dirección o enlace de videollamada" value="${escapeHtml(m.lugar)}" ${dis}>
+
+    <div class="field-label">Objetivo</div>
+    <textarea id="f-objetivo" placeholder="¿Qué se busca lograr en esta reunión?" ${dis}>${escapeHtml(m.objetivo)}</textarea>
+
+    <div class="field-label">Estado</div>
+    <div class="status-row" id="statusRow">
+      ${ESTADOS.map(s=>`<div class="status-pill ${s===estado?'sel-'+s:''} ${isEditor?'':'locked'}" data-status="${s}">${s}</div>`).join('')}
+    </div>
+
+    <div class="section-title">Participantes <small>${(m.participantes||[]).length} registrados</small></div>
+    <div id="participantesWrap">
+      ${(m.participantes||[]).map(p=>`
+        <div class="person-row ${rowClass}" data-pid="${p.id}">
+          <input type="text" class="p-nombre" list="nombresList" placeholder="Nombre" value="${escapeHtml(p.nombre)}" ${dis}>
+          <input type="text" class="p-area" list="areasList" placeholder="Área / equipo" value="${escapeHtml(p.area)}" ${dis}>
+          ${isEditor ? '<button class="icon-btn p-remove" title="Quitar">✕</button>' : ''}
+        </div>`).join('')}
+    </div>
+    ${isEditor ? '<button class="add-link" id="addPersona">+ Agregar participante</button>' : ''}
+    <datalist id="nombresList">${sugerencias.nombres.map(n=>`<option value="${escapeHtml(n)}">`).join('')}</datalist>
+    <datalist id="areasList">${sugerencias.areas.map(a=>`<option value="${escapeHtml(a)}">`).join('')}</datalist>
+
+    <div class="section-title">Acuerdos <small>${(m.acuerdos||[]).length} registrados</small></div>
+    <div id="acuerdosWrap">
+      ${(m.acuerdos||[]).map(a=>`
+        <div class="agree-row ${rowClass}" data-aid="${a.id}">
+          <textarea class="a-text" placeholder="Describe el acuerdo o compromiso" ${dis}>${escapeHtml(a.texto)}</textarea>
+          ${isEditor ? '<button class="icon-btn a-remove" title="Quitar">✕</button>' : ''}
+        </div>`).join('')}
+    </div>
+    ${isEditor ? '<button class="add-link" id="addAcuerdo">+ Agregar acuerdo</button>' : ''}
+
+    <div class="footer-row">
+      ${isEditor ? '<button class="delete-btn" id="deleteBtn">Eliminar reunión</button>' : '<span></span>'}
+      <span class="saved-tag" id="savedTag">${isEditor ? 'los cambios se guardan automáticamente' : 'modo solo lectura — pide la contraseña para editar'}</span>
+    </div>
+  `;
+  document.getElementById('mainContent').innerHTML = html;
+  wireDetailEvents(m);
+}
+
+function wireDetailEvents(m){
+  const debounced = debounce(()=>{ persistCurrent(m.id); }, 500);
+
+  document.getElementById('f-tema').addEventListener('input', e=>{ m.tema=e.target.value; debounced(); refreshCardOnly(m);});
+  document.getElementById('f-fecha').addEventListener('input', e=>{ m.fecha=e.target.value; debounced(); refreshCardOnly(m);});
+  document.getElementById('f-hora').addEventListener('input', e=>{ m.hora=e.target.value; debounced(); refreshCardOnly(m);});
+  document.getElementById('f-lugar').addEventListener('input', e=>{ m.lugar=e.target.value; debounced(); refreshCardOnly(m);});
+  document.getElementById('f-objetivo').addEventListener('input', e=>{ m.objetivo=e.target.value; debounced();});
+
+  if(isEditor){
+    document.querySelectorAll('#statusRow .status-pill').forEach(p=>{
+      p.addEventListener('click', ()=>{
+        m.estado = p.dataset.status;
+        renderDetail(m);
+        persistCurrent(m.id);
+        renderList();
+      });
+    });
+  }
+
+  document.querySelectorAll('.person-row').forEach(row=>{
+    const pid = row.dataset.pid;
+    row.querySelector('.p-nombre').addEventListener('input', e=>{
+      const p = m.participantes.find(x=>x.id===pid); if(p){p.nombre=e.target.value; debounced();}
+    });
+    row.querySelector('.p-area').addEventListener('input', e=>{
+      const p = m.participantes.find(x=>x.id===pid); if(p){p.area=e.target.value; debounced();}
+    });
+    row.querySelector('.p-remove')?.addEventListener('click', ()=>{
+      m.participantes = m.participantes.filter(x=>x.id!==pid);
+      renderDetail(m);
+      persistCurrent(m.id);
+    });
+  });
+  document.getElementById('addPersona')?.addEventListener('click', ()=>{
+    m.participantes = m.participantes || [];
+    m.participantes.push({id:fid(), nombre:'', area:''});
+    renderDetail(m);
+    document.querySelector('.person-row:last-child .p-nombre')?.focus();
+  });
+
+  document.querySelectorAll('.agree-row').forEach(row=>{
+    const aid = row.dataset.aid;
+    row.querySelector('.a-text').addEventListener('input', e=>{
+      const a = m.acuerdos.find(x=>x.id===aid); if(a){a.texto=e.target.value; debounced();}
+    });
+    row.querySelector('.a-remove')?.addEventListener('click', ()=>{
+      m.acuerdos = m.acuerdos.filter(x=>x.id!==aid);
+      renderDetail(m);
+      persistCurrent(m.id);
+    });
+  });
+  document.getElementById('addAcuerdo')?.addEventListener('click', ()=>{
+    m.acuerdos = m.acuerdos || [];
+    m.acuerdos.push({id:fid(), texto:''});
+    renderDetail(m);
+    document.querySelector('.agree-row:last-child .a-text')?.focus();
+  });
+
+  document.getElementById('deleteBtn')?.addEventListener('click', (e)=>{
+    const btn = e.currentTarget;
+    if(btn.dataset.confirm === '1'){
+      meetings = meetings.filter(x=>x.id!==m.id);
+      activeId = null;
+      apiDelete(m.id);
+      renderList();
+      renderMainContent();
+      showToast('Reunión eliminada');
+    }else{
+      btn.dataset.confirm = '1';
+      btn.textContent = '¿Confirmar eliminar?';
+      setTimeout(()=>{
+        if(btn && btn.isConnected){ btn.dataset.confirm = ''; btn.textContent = 'Eliminar reunión'; }
+      }, 3000);
+    }
+  });
+}
+
+function refreshCardOnly(m){
+  renderList();
+}
+
+function persistCurrent(id){
+  const m = meetings.find(x=>x.id===id);
+  if(!m) return;
+  apiUpsert(m);
+  const tag = document.getElementById('savedTag');
+  if(tag) tag.textContent = 'guardado ✓';
+}
+
+function debounce(fn, ms){
+  let t;
+  return (...args)=>{ clearTimeout(t); t = setTimeout(()=>fn(...args), ms); };
+}
+
+/* --- Calendario --- */
+
+function buildCalendarHtml(){
+  const [y, mo] = calMonth.split('-').map(Number);
+  const monthNames = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const daysInMonth = new Date(y, mo, 0).getDate();
+
+  let weeks = [];
+  let week = [null,null,null,null,null];
+  let hasContent = false;
+  for(let d=1; d<=daysInMonth; d++){
+    const dt = new Date(y, mo-1, d);
+    const dow = dt.getDay();
+    if(dow===0 || dow===6) continue;
+    const col = dow - 1;
+    week[col] = d;
+    hasContent = true;
+    if(col===4){ weeks.push(week); week=[null,null,null,null,null]; hasContent=false; }
+  }
+  if(hasContent) weeks.push(week);
+
+  const todayStr = new Date().toISOString().slice(0,10);
+
+  const rowsHtml = weeks.map(w => {
+    const cells = w.map(d=>{
+      if(d===null) return `<div class="cal-cell cal-empty"></div>`;
+      const dateStr = `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const dayMeetings = meetings.filter(m=>m.fecha===dateStr).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));
+      const isToday = dateStr === todayStr;
+      const eventsHtml = dayMeetings.map(m=>{
+        const estado = m.estado || 'pendiente';
+        const soon = alertLevel(m) === 'soon';
+        return `<div class="cal-event st-${estado} ${soon?'cal-event-alert':''}" data-id="${m.id}">
+          <span class="cal-event-time">${m.hora||''}</span><span class="cal-event-tema">${escapeHtml(m.tema||'Sin tema')}</span>
+        </div>`;
+      }).join('');
+      return `<div class="cal-cell ${isToday?'cal-today':''}" data-date="${dateStr}">
+        <div class="cal-daynum">${d}</div>
+        <div class="cal-events">${eventsHtml}</div>
+      </div>`;
+    }).join('');
+    return `<div class="cal-row">${cells}</div>`;
+  }).join('');
+
+  return `
+    <div class="cal-header">
+      <button class="icon-btn" id="calPrev" title="Mes anterior">‹</button>
+      <div class="cal-month-label">${capitalize(monthNames[mo-1])} ${y}</div>
+      <button class="icon-btn" id="calNext" title="Mes siguiente">›</button>
+    </div>
+    <div class="cal-legend">
+      <div class="cal-legend-item"><span class="cal-legend-dot" style="background:var(--rose)"></span>Pendiente</div>
+      <div class="cal-legend-item"><span class="cal-legend-dot" style="background:var(--brass)"></span>Confirmada</div>
+      <div class="cal-legend-item"><span class="cal-legend-dot" style="background:var(--teal)"></span>Realizada</div>
+      <div class="cal-legend-item"><span class="cal-legend-dot" style="background:var(--cancel)"></span>Cancelada</div>
+    </div>
+    <div class="cal-grid">
+      <div class="cal-row cal-headrow">
+        <div class="cal-col-label">Lunes</div>
+        <div class="cal-col-label">Martes</div>
+        <div class="cal-col-label">Miércoles</div>
+        <div class="cal-col-label">Jueves</div>
+        <div class="cal-col-label">Viernes</div>
+      </div>
+      ${rowsHtml}
+    </div>
+  `;
+}
+
+function wireCalendarEvents(){
+  document.getElementById('calPrev').addEventListener('click', ()=>shiftMonth(-1));
+  document.getElementById('calNext').addEventListener('click', ()=>shiftMonth(1));
+  document.querySelectorAll('.cal-event').forEach(el=>{
+    el.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      activeId = el.dataset.id;
+      mainView = 'detalle';
+      updateTabsActive();
+      renderMainContent();
+      renderList();
+    });
+  });
+  document.querySelectorAll('.cal-cell:not(.cal-empty)').forEach(cell=>{
+    cell.addEventListener('click', ()=>{
+      if(!isEditor){ showToast('Solo lectura: desbloquea la edición para crear reuniones'); return; }
+      newMeeting(cell.dataset.date);
+    });
+  });
+}
+
+function shiftMonth(delta){
+  let [y, mo] = calMonth.split('-').map(Number);
+  mo += delta;
+  if(mo < 1){ mo = 12; y--; }
+  if(mo > 12){ mo = 1; y++; }
+  calMonth = `${y}-${String(mo).padStart(2,'0')}`;
+  renderMainContent();
+}
+
+document.getElementById('newBtn').addEventListener('click', ()=>newMeeting());
+document.getElementById('searchInput').addEventListener('input', e=>{ searchTerm = e.target.value; renderList(); });
+document.getElementById('menuToggle').addEventListener('click', ()=>{
+  document.getElementById('sidebar').classList.toggle('open');
+});
+
+(async function init(){
+  const now = new Date();
+  calMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  await initEditorMode();
+  restoreEditorRow();
+  setupMainShell();
+  await loadMeetings();
+  renderMainContent();
+  pollTimer = setInterval(()=>{
+    const typing = document.activeElement && ['INPUT','TEXTAREA'].includes(document.activeElement.tagName) && document.activeElement.closest('.main');
+    if(!typing){
+      loadMeetings(true);
+    }
+  }, 5000);
+})();
+</script>
+</body>
+</html>
